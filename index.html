@@ -36,7 +36,7 @@
             display: inline-block;
         }
 
-        .clock {
+        .photo-date {
             position: absolute;
             bottom: 0;
             left: 0;
@@ -70,12 +70,6 @@
             pointer-events: none;
         }
 
-        .frame-time {
-            font-size: calc(20px + 8vh);
-            line-height: 0.95;
-            white-space: nowrap;
-        }
-
         .frame-details {
             display: flex;
             align-items: center;
@@ -92,15 +86,21 @@
             font-variation-settings: 'FILL' 1, 'wght' 700, 'GRAD' 0, 'opsz' 32;
         }
 
-        .frame-mode .clock {
+        .frame-mode .photo-date {
             font-family: 'Roboto', Arial, sans-serif;
             line-height: 1.2;
             height: calc(32px + 3.6vh + env(safe-area-inset-bottom, 0px));
             box-sizing: border-box;
         }
 
-        .frame-mode.two-photos .clock {
+        .frame-mode.two-photos .photo-date {
             bottom: 7vh;
+        }
+
+        .frame-time {
+            font-size: calc(20px + 8vh);
+            line-height: 0.95;
+            white-space: nowrap;
         }
 
         .frame-mode .banner-segment {
@@ -182,7 +182,7 @@
             <img id="image" alt="Loading image ...">
             <img id="image2" alt="Loading image ..." style="display:none;">
         </div>
-        <div class="clock"></div>
+        <div class="photo-date"></div>
         <div class="frame-status" aria-label="Current weather and time">
             <div class="frame-time"></div>
             <div class="frame-details">
@@ -195,7 +195,7 @@
     <script>
         const img = document.getElementById('image');
         const img2 = document.getElementById('image2');
-        const clock = document.querySelector('.clock');
+        const photoDate = document.querySelector('.photo-date');
         const container = document.getElementById('container');
         const frameTime = document.querySelector('.frame-time');
         const frameDate = document.querySelector('.frame-date');
@@ -244,7 +244,7 @@
         }
 
         if (mode === 'clock') {
-            clock.style.fontSize = 'calc(20px + 6vh)'; // Increase font size when mode is clock
+            photoDate.style.fontSize = 'calc(20px + 6vh)';
         }
 
         if (isFrameMode) {
@@ -303,9 +303,9 @@
             img.src = historyItem.imageUrl;
             if (isTwoPhotos && historyItem.imageUrl2) {
                 img2.src = historyItem.imageUrl2;
-                displayTime(historyItem.dateTaken, historyItem.dateTaken2, historyItem.weather);
+                displayPhotoMetadata(historyItem.dateTaken, historyItem.dateTaken2, historyItem.weather);
             } else {
-                displayTime(historyItem.dateTaken, undefined, historyItem.weather);
+                displayPhotoMetadata(historyItem.dateTaken, undefined, historyItem.weather);
             }
 
             // Show/hide navigation arrows based on position
@@ -398,6 +398,7 @@
         }
 
         function updateImage() {
+            scheduleNextUpdate();
             const retrieval = beginRetrieval();
 
             if (isTwoPhotos) {
@@ -429,7 +430,7 @@
 
                         img.src = newImage.imageUrl;
                         img2.src = newImage.imageUrl2;
-                        displayTime(newImage.dateTaken, newImage.dateTaken2, newImage.weather);
+                        displayPhotoMetadata(newImage.dateTaken, newImage.dateTaken2, newImage.weather);
 
                         updateNavigationControls();
                         leftArrow.classList.remove('nav-arrow-visible');
@@ -454,7 +455,7 @@
                         currentHistoryIndex = imageHistory.length - 1;
 
                         img.src = newImage.imageUrl;
-                        displayTime(newImage.dateTaken, undefined, newImage.weather);
+                        displayPhotoMetadata(newImage.dateTaken, undefined, newImage.weather);
 
                         updateNavigationControls();
                         leftArrow.classList.remove('nav-arrow-visible');
@@ -465,22 +466,36 @@
             }
         }
 
-        updateImage();
+        const EASTERN_TIME_ZONE = 'America/New_York';
+        const MORNING_START_HOUR = 6;
+        const MORNING_END_HOUR = 12;
+        const MORNING_UPDATE_INTERVAL_MS = 5 * 60 * 1000;
+        const DEFAULT_UPDATE_INTERVAL_MS = 15 * 60 * 1000;
 
-        let updateInterval = queryParams.get('timing') === 'slow' || mode === 'clock' ? 60000 : 15000;
-        console.log(`Selected update interval: ${updateInterval}ms`);
+        function updateIntervalFor(date) {
+            const hour = Number(new Intl.DateTimeFormat('en-US', {
+                timeZone: EASTERN_TIME_ZONE,
+                hour: 'numeric',
+                hourCycle: 'h23'
+            }).format(date));
 
-        // Reset auto-advance timer
-        function resetAutoAdvanceTimer() {
-            // Clear existing timer
-            clearInterval(autoAdvanceTimer);
-
-            // Set a new timer with the appropriate interval
-            autoAdvanceTimer = setInterval(updateImage, updateInterval);
+            return hour >= MORNING_START_HOUR && hour < MORNING_END_HOUR
+                ? MORNING_UPDATE_INTERVAL_MS
+                : DEFAULT_UPDATE_INTERVAL_MS;
         }
 
-        // Set initial timer
-        autoAdvanceTimer = setInterval(updateImage, updateInterval);
+        function scheduleNextUpdate() {
+            clearTimeout(autoAdvanceTimer);
+            const interval = updateIntervalFor(new Date());
+            console.log(`Selected update interval: ${interval}ms`);
+            autoAdvanceTimer = setTimeout(updateImage, interval);
+        }
+
+        function resetAutoAdvanceTimer() {
+            scheduleNextUpdate();
+        }
+
+        updateImage();
 
         let lastLabel = '';
         let lastLabel2 = '';
@@ -678,16 +693,16 @@
 
         function renderFramePhotoDates() {
             if (lastLabel2) {
-                clock.innerHTML = `<span class="banner-segment">${lastLabel}</span><span class="banner-segment">${lastLabel2}</span>`;
+                photoDate.innerHTML = `<span class="banner-segment">${lastLabel}</span><span class="banner-segment">${lastLabel2}</span>`;
             } else if (lastLabel.includes(' & ')) {
                 const parts = lastLabel.split(' & ');
-                clock.innerHTML = `<span class="banner-segment">${parts[0]}</span><span class="banner-segment">${parts[1]}</span>`;
+                photoDate.innerHTML = `<span class="banner-segment">${parts[0]}</span><span class="banner-segment">${parts[1]}</span>`;
             } else {
-                clock.textContent = lastLabel;
+                photoDate.textContent = lastLabel;
             }
         }
 
-        function displayTime(label, label2, weather) {
+        function displayPhotoMetadata(label, label2, weather) {
             if (label !== undefined) {
                 lastLabel = label;
             }
@@ -698,7 +713,6 @@
                 lastWeather = weather;
             }
             const date = new Date();
-            const time = date.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: true });
             if (isFrameMode) {
                 renderFramePhotoDates();
                 renderFrameStatus(date, lastWeather);
@@ -707,20 +721,28 @@
                 const month = date.toLocaleString('en-US', { month: 'short' });
                 const dayOfMonth = date.getDate();
                 const clockTime = date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true });
-                clock.innerHTML = `${day} ${month} ${dayOfMonth} <br/> ${clockTime}`;
-            } else if (lastLabel.includes(' & ')) {
-                const parts = lastLabel.split(' & ');
-                clock.innerHTML = `&nbsp;<span class="banner-segment">${parts[0]}</span><span class="banner-segment">${time}</span><span class="banner-segment">${parts[1]}</span>`;
+                photoDate.innerHTML = `${day} ${month} ${dayOfMonth} <br/> ${clockTime}`;
             } else {
-                clock.textContent = lastLabel + " | " + time;
+                renderFramePhotoDates();
             }
         }
+        function refreshTimeDisplay() {
+            const date = new Date();
+            if (isFrameMode) {
+                renderFrameStatus(date, lastWeather);
+            } else if (mode === 'clock') {
+                displayPhotoMetadata();
+            }
+        }
+
         if (isFrameMode) {
             loadNoaaSolarTables(apexDateParts(new Date()).year);
         }
 
-        displayTime();
-        setInterval(displayTime, 60000);
+        displayPhotoMetadata();
+        if (isFrameMode || mode === 'clock') {
+            setInterval(refreshTimeDisplay, 60000);
+        }
 
         // Handle keyboard events
         function handleKeyNavigation(event) {
@@ -814,7 +836,7 @@
             // Add initial image to history
             imageHistory.push({
                 imageUrl: img.src,
-                dateTaken: clock.textContent.split('|')[0].trim() || ''
+                dateTaken: photoDate.textContent.trim() || ''
             });
             currentHistoryIndex = 0;
             updateNavigationControls();
