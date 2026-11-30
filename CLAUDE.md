@@ -35,7 +35,7 @@ The application uses a simple, single-file architecture:
 
 1. **Image Display**:
    - Fetches images from Lambda endpoint with viewport dimensions
-   - Updates every 5 minutes from 6:00 AM through 11:59 AM Eastern time and every 15 minutes otherwise
+   - Updates every 5 minutes and 1 second from 6:00 AM through 11:59 AM Eastern time and every 15 minutes otherwise
 
 2. **Date and Weather Display**:
    - Regular mode: Shows date taken without the current time
@@ -69,7 +69,7 @@ Parameters sent to the API:
    - Clock mode: `mode=clock` (larger font, different time display)
 
 3. **Timing Control**:
-   - 5-minute intervals from 6:00 AM through 11:59 AM Eastern time
+   - 5-minute-and-1-second intervals from 6:00 AM through 11:59 AM Eastern time
    - 15-minute intervals at all other times
 
 ## Recent Changes
