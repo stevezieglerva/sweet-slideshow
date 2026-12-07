@@ -231,6 +231,7 @@
         const apiKey = queryParams.get('apiKey') || queryParams.get('apikey') || '';
         const mode = queryParams.get('mode');
         const photoCount = parseInt(queryParams.get('photos') || '1', 10);
+        const hidePhotoYear = queryParams.get('hideYear') === 'true';
         const isTwoPhotos = photoCount === 2;
         const isFrameMode = mode === 'frame';
 
@@ -702,12 +703,20 @@
             }
         }
 
+        function formatPhotoDateLabel(label) {
+            if (!hidePhotoYear || !label) {
+                return label;
+            }
+
+            return label.replace(/\b(?:19|20)\d{2}\b/g, '').replace(/\s+/g, ' ').trim();
+        }
+
         function displayPhotoMetadata(label, label2, weather) {
             if (label !== undefined) {
-                lastLabel = label;
+                lastLabel = formatPhotoDateLabel(label);
             }
             if (label2 !== undefined) {
-                lastLabel2 = label2;
+                lastLabel2 = formatPhotoDateLabel(label2);
             }
             if (weather !== undefined) {
                 lastWeather = weather;

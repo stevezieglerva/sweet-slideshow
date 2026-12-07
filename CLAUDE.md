@@ -17,10 +17,16 @@ To run the application:
 2. Append necessary query parameters:
    - `apiKey`: Required parameter with your API key
    - `mode`: Optional, set to 'clock' for clock mode or 'frame' for frame mode
+   - `hideYear`: Optional, set to 'true' to hide the photo year in the date banner
 
 Example URL:
 ```
 index.html?apiKey=YOUR_KEY&mode=frame
+```
+
+To hide the year shown with each photo date:
+```
+index.html?apiKey=YOUR_KEY&hideYear=true
 ```
 
 ## Code Architecture
