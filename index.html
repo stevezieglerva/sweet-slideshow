@@ -231,7 +231,7 @@
         const apiKey = queryParams.get('apiKey') || queryParams.get('apikey') || '';
         const mode = queryParams.get('mode');
         const photoCount = parseInt(queryParams.get('photos') || '1', 10);
-        const hidePhotoYear = queryParams.get('hideYear') === 'true';
+        const hidePhotoDate = queryParams.get('hideYear') === 'true';
         const isTwoPhotos = photoCount === 2;
         const isFrameMode = mode === 'frame';
 
@@ -250,6 +250,10 @@
 
         if (isFrameMode) {
             container.classList.add('frame-mode');
+        }
+
+        if (hidePhotoDate) {
+            photoDate.hidden = true;
         }
 
         const apiUrl = `https://7iwwtnbtxomprzu2jb4i3osola0dyflt.lambda-url.us-east-1.on.aws?viewportWidth=${encodeURIComponent(viewportWidth)}&viewportHeight=${encodeURIComponent(viewportHeight)}&${queryParams}`;
@@ -703,20 +707,12 @@
             }
         }
 
-        function formatPhotoDateLabel(label) {
-            if (!hidePhotoYear || !label) {
-                return label;
-            }
-
-            return label.replace(/\b(?:19|20)\d{2}\b/g, '').replace(/\s+/g, ' ').trim();
-        }
-
         function displayPhotoMetadata(label, label2, weather) {
             if (label !== undefined) {
-                lastLabel = formatPhotoDateLabel(label);
+                lastLabel = label;
             }
             if (label2 !== undefined) {
-                lastLabel2 = formatPhotoDateLabel(label2);
+                lastLabel2 = label2;
             }
             if (weather !== undefined) {
                 lastWeather = weather;
